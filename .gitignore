@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Data (regenerated on deploy)
+data/chroma/
+data/memes/
+data/gifs/
+data/profiles/
+data/logs/
+data/conversations.db
+data/scheduled_tasks.db
+data/bot_state.json
+data/qrcode.png
+data/care_state.json
+data/uploads/
+
+# IDE
+.vscode/
+.idea/
+
+# Config (contains secrets)
+config.yaml

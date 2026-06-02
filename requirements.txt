@@ -1,0 +1,26 @@
+# WeChat AI Buddy - Dependencies
+# Requires Python 3.10+
+
+# HTTP & Config
+httpx>=0.27.0          # Async HTTP for iLink API
+pyyaml>=6.0            # Config file
+qrcode[pil]>=7.4       # Generate QR code images
+
+# AI Providers (install what you need)
+anthropic>=0.39.0      # Claude API (如果不用 Claude 可以不装)
+openai>=1.50.0         # DeepSeek / OpenAI / 兼容接口
+
+# Image / stickers
+pycryptodome>=3.20      # AES encryption for WeChat CDN upload
+Pillow>=10.0            # Image generation for stickers
+aiofiles>=24.0          # Async file I/O
+
+# RAG (向量知识库)
+sentence-transformers>=3.0.0  # Local embeddings
+chromadb>=0.5.0        # Vector database
+
+# Web Panel
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+jinja2>=3.1.0
+python-multipart>=0.0.12

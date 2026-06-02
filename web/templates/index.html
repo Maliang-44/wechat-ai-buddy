@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeChat AI Buddy - 管理面板</title>
+<style>
+  :root {
+    --bg: #f0f2f5;
+    --card-bg: #fff;
+    --primary: #07c160;
+    --danger: #e74c3c;
+    --text: #333;
+    --text2: #666;
+    --border: #e0e0e0;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .container { max-width: 960px; margin: 0 auto; padding: 20px; }
+
+  /* Header */
+  .header { background: var(--card-bg); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .header h1 { font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+  .status { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--text2); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .status-dot.online { background: var(--primary); animation: pulse 2s infinite; }
+  .status-dot.offline { background: var(--danger); }
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.4 } }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; background: var(--card-bg); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tab { flex: 1; padding: 12px 20px; border: none; background: none; cursor: pointer; font-size: .9rem; color: var(--text2); transition: .2s; border-bottom: 2px solid transparent; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+  /* Cards */
+  .card { background: var(--card-bg); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 1.1rem; margin-bottom: 16px; }
+  .card h3 { font-size: .95rem; margin: 16px 0 8px; color: var(--text2); }
+
+  /* Forms */
+  label { display: block; margin-bottom: 4px; font-size: .85rem; color: var(--text2); font-weight: 500; }
+  input, textarea, select { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: .9rem; font-family: inherit; margin-bottom: 12px; transition: border-color .2s; }
+  input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 100px; }
+  button, .btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: .9rem; cursor: pointer; font-weight: 500; transition: .2s; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: .85; }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f5f5f5; }
+  .btn-sm { padding: 6px 14px; font-size: .8rem; }
+  .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+
+  /* File upload */
+  .upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 40px; text-align: center; cursor: pointer; transition: .2s; margin-bottom: 16px; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--primary); background: #f0fff4; }
+  .upload-zone .icon { font-size: 2rem; margin-bottom: 8px; }
+  .upload-zone .hint { font-size: .85rem; color: var(--text2); }
+  .file-info { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #f9f9f9; border-radius: 8px; margin-bottom: 12px; font-size: .85rem; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; padding: 10px 8px; border-bottom: 2px solid var(--border); color: var(--text2); font-weight: 500; }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  .msg-in { color: #2980b9; }
+  .msg-out { color: var(--primary); }
+
+  /* Toast */
+  .toast { position: fixed; top: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; color: #fff; font-size: .9rem; z-index: 999; animation: slideIn .3s; }
+  .toast.success { background: var(--primary); }
+  .toast.error { background: var(--danger); }
+  .toast.fadeout { animation: slideOut .3s forwards; }
+  @keyframes slideIn { from { opacity:0; transform:translateX(20px) } to { opacity:1; transform:translateX(0) } }
+  @keyframes slideOut { from { opacity:1; transform:translateX(0) } to { opacity:0; transform:translateX(20px) } }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .container { padding: 10px; }
+    .header { flex-direction: column; gap: 10px; }
+    .tabs { overflow-x: auto; }
+  }
+
+  .hidden { display: none !important; }
+  .text-muted { color: var(--text2); font-size: .85rem; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .75rem; background: #e8f5e9; color: var(--primary); }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🤖 WeChat AI Buddy</h1>
+    <div class="status">
+      <span class="status-dot offline" id="status-dot"></span>
+      <span id="status-text">检查中...</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-dashboard">📊 仪表盘</button>
+    <button class="tab" data-tab="tab-knowledge">📚 知识库</button>
+    <button class="tab" data-tab="tab-persona">🎭 人设</button>
+    <button class="tab" data-tab="tab-conversations">💬 对话</button>
+    <button class="tab" data-tab="tab-scheduler">⏰ 提醒</button>
+  </div>
+
+  <!-- ==================== Dashboard Tab ==================== -->
+  <div id="tab-dashboard" class="tab-content">
+    <div class="card">
+      <h2>Bot 状态</h2>
+      <div id="dashboard-status">
+        <p>Bot ID: <strong id="d-bot-id">-</strong></p>
+        <p>剩余连接时间: <strong id="d-remaining">-</strong></p>
+        <p>知识库文档数: <strong id="d-docs">0</strong></p>
+        <button class="btn btn-outline btn-sm" onclick="reconnect()" style="margin-top:12px">🔄 重新连接</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>快速上手</h2>
+      <ol style="padding-left:20px;line-height:2">
+        <li>在「🎭 人设」标签中，定制你的 AI 好友的性格</li>
+        <li>在「📚 知识库」标签中，上传聊天记录、笔记等资料来"训练"它</li>
+        <li>打开微信，扫描终端显示的二维码，绑定成功</li>
+        <li>在微信中和你的 AI 好友聊天！</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ==================== Knowledge Tab ==================== -->
+  <div id="tab-knowledge" class="tab-content hidden">
+    <div class="card">
+      <h2>📤 上传资料（训练 AI）</h2>
+      <p class="text-muted" style="margin-bottom:16px">上传微信聊天记录导出（.txt/.csv）、笔记、文章等，AI 会学习其中的内容</p>
+
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="icon">📁</div>
+        <div>点击上传 或 拖拽文件到此处</div>
+        <div class="hint">支持 .txt / .csv / .md / 纯文本</div>
+      </div>
+      <input type="file" id="file-input" style="display:none" accept=".txt,.csv,.md,.json" multiple>
+      <div id="file-list"></div>
+
+      <label for="your-name">你在聊天记录中的名字 (用于识别哪些是你的消息)</label>
+      <input type="text" id="your-name" placeholder="例如：张三" style="width:200px">
+      <button class="btn btn-primary" onclick="uploadFiles()">开始导入</button>
+
+      <h3>或直接粘贴文本</h3>
+      <textarea id="raw-text" placeholder="粘贴聊天记录或任何文字内容..."></textarea>
+      <label for="text-title">内容标题</label>
+      <input type="text" id="text-title" placeholder="例如：和王五的聊天记录" style="width:300px">
+      <button class="btn btn-primary" onclick="ingestText()">导入文本</button>
+    </div>
+
+    <div class="card">
+      <h2>已导入的知识 (共 <span id="k-total">0</span> 条)</h2>
+      <div id="knowledge-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Persona Tab ==================== -->
+  <div id="tab-persona" class="tab-content hidden">
+    <div class="card">
+      <h2>🎭 编辑 AI 人设</h2>
+      <p class="text-muted" style="margin-bottom:16px">定制你的 AI 好友的性格、说话风格和行为</p>
+
+      <label for="p-name">AI 的名字</label>
+      <input type="text" id="p-name" placeholder="例如：小AI、大白、喵喵">
+
+      <label for="p-desc">一句话描述</label>
+      <input type="text" id="p-desc" placeholder="例如：一个温暖、幽默的知心朋友">
+
+      <label for="p-system">系统提示词 (System Prompt)</label>
+      <textarea id="p-system" rows="12" placeholder="详细描述 AI 的性格、说话方式、背景故事..."></textarea>
+      <p class="text-muted">可用变量：<code>{name}</code> = AI名字，<code>{description}</code> = 描述</p>
+
+      <button class="btn btn-primary" onclick="savePersona()">💾 保存人设</button>
+    </div>
+  </div>
+
+  <!-- ==================== Conversations Tab ==================== -->
+  <div id="tab-conversations" class="tab-content hidden">
+    <div class="card">
+      <h2>💬 对话历史</h2>
+      <div style="margin-bottom:12px">
+        <label for="conv-user-filter">按用户筛选</label>
+        <select id="conv-user-filter" onchange="loadConversations()" style="width:250px">
+          <option value="">全部用户</option>
+        </select>
+      </div>
+      <div id="conversation-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Scheduler Tab ==================== -->
+  <div id="tab-scheduler" class="tab-content hidden">
+    <div class="card">
+      <h2>⏰ 定时提醒</h2>
+      <p class="text-muted" style="margin-bottom:16px">
+        在微信中对 AI 说 <code>3点提醒我喝水</code> 就能自动创建提醒。也可以在这里手动管理。
+      </p>
+      <div id="task-list"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ======================== Utils ========================
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+function toast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.classList.add('fadeout'); setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// ======================== Tabs ========================
+$$('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    $$('.tab-content').forEach(c => c.classList.add('hidden'));
+    $(`#${tab.dataset.tab}`).classList.remove('hidden');
+  });
+});
+
+// ======================== Status Polling ========================
+async function pollStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    const dot = $('#status-dot');
+    const txt = $('#status-text');
+    if (d.connected) {
+      dot.className = 'status-dot online';
+      txt.textContent = `在线 | 剩余 ${d.remaining_hours.toFixed(1)}h`;
+      $('#d-bot-id').textContent = d.bot_id || '-';
+      $('#d-remaining').textContent = `${d.remaining_hours.toFixed(1)} 小时`;
+      $('#d-docs').textContent = d.vector_docs || 0;
+    } else {
+      dot.className = 'status-dot offline';
+      txt.textContent = '离线';
+      $('#d-remaining').textContent = '离线';
+    }
+  } catch(e) {
+    $('#status-dot').className = 'status-dot offline';
+    $('#status-text').textContent = '连接失败';
+  }
+}
+setInterval(pollStatus, 5000);
+pollStatus();
+
+// ======================== File Upload ========================
+let selectedFiles = [];
+
+const uploadZone = $('#upload-zone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  addFiles(e.dataTransfer.files);
+});
+
+$('#file-input').addEventListener('change', e => addFiles(e.target.files));
+
+function addFiles(files) {
+  selectedFiles = [...selectedFiles, ...files];
+  renderFileList();
+}
+
+function renderFileList() {
+  const div = $('#file-list');
+  div.innerHTML = selectedFiles.map((f, i) =>
+    `<div class="file-info">
+      <span>📄 ${f.name}</span>
+      <span class="text-muted">(${(f.size / 1024).toFixed(1)} KB)</span>
+      <button class="btn btn-danger btn-sm" onclick="removeFile(${i})" style="margin-left:auto">移除</button>
+    </div>`
+  ).join('');
+}
+
+function removeFile(i) {
+  selectedFiles.splice(i, 1);
+  renderFileList();
+}
+
+async function uploadFiles() {
+  if (!selectedFiles.length) { toast('请先选择文件', 'error'); return; }
+  const yourName = $('#your-name').value.trim();
+
+  for (const file of selectedFiles) {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('user_id', 'default');
+    form.append('your_name', yourName);
+
+    try {
+      const r = await fetch('/api/ingest/upload', { method: 'POST', body: form });
+      const d = await r.json();
+      if (d.status === 'ok') {
+        toast(`✅ ${file.name}: 导入 ${d.chunks} 个片段`);
+      } else {
+        toast(`❌ ${file.name}: ${d.error || '失败'}`, 'error');
+      }
+    } catch(e) {
+      toast(`❌ ${file.name}: 上传失败`, 'error');
+    }
+  }
+  selectedFiles = [];
+  renderFileList();
+  loadKnowledge();
+}
+
+async function ingestText() {
+  const text = $('#raw-text').value.trim();
+  const title = $('#text-title').value.trim() || '手动输入';
+  if (!text) { toast('请输入文本内容', 'error'); return; }
+
+  try {
+    const r = await fetch('/api/ingest/text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, title, user_id: 'default' })
+    });
+    const d = await r.json();
+    if (d.status === 'ok') {
+      toast(`✅ 导入 ${d.chunks} 个片段`);
+      $('#raw-text').value = '';
+      loadKnowledge();
+    }
+  } catch(e) {
+    toast('导入失败', 'error');
+  }
+}
+
+async function loadKnowledge() {
+  try {
+    const r = await fetch('/api/knowledge?limit=200');
+    const d = await r.json();
+    $('#k-total').textContent = d.total;
+    const div = $('#knowledge-list');
+    if (!d.items.length) {
+      div.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>还没有导入任何资料</p><p class="text-muted">上传聊天记录来训练你的 AI 好友吧</p></div>';
+      return;
+    }
+    div.innerHTML = '<table><tr><th>来源</th><th>类型</th><th>内容预览</th></tr>' +
+      d.items.map(item => `
+        <tr>
+          <td>${item.metadata.source || '-'}</td>
+          <td><span class="badge">${item.metadata.type || 'document'}</span></td>
+          <td>${item.text}</td>
+        </tr>`).join('') +
+      '</table>';
+  } catch(e) { /* ignore */ }
+}
+
+// ======================== Persona ========================
+async function loadPersona() {
+  try {
+    const r = await fetch('/api/persona');
+    const d = await r.json();
+    $('#p-name').value = d.name || '';
+    $('#p-desc').value = d.description || '';
+    $('#p-system').value = d.system_prompt || '';
+  } catch(e) { /* ignore */ }
+}
+
+async function savePersona() {
+  try {
+    const r = await fetch('/api/persona', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: $('#p-name').value.trim(),
+        description: $('#p-desc').value.trim(),
+        system_prompt: $('#p-system').value.trim(),
+      })
+    });
+    const d = await r.json();
+    if (d.status === 'ok') toast('✅ 人设已保存');
+  } catch(e) { toast('保存失败', 'error'); }
+}
+
+// ======================== Conversations ========================
+async function loadConversations() {
+  const userId = $('#conv-user-filter').value;
+  const url = userId ? `/api/conversations?user_id=${encodeURIComponent(userId)}&limit=50` : '/api/conversations?limit=50';
+  try {
+    const [convR, usersR] = await Promise.all([
+      fetch(url),
+      fetch('/api/conversations/users'),
+    ]);
+    const conv = await convR.json();
+    const users = await usersR.json();
+
+    // Update user filter
+    const sel = $('#conv-user-filter');
+    if (users.users) {
+      sel.innerHTML = '<option value="">全部用户</option>' +
+        users.users.map(u => `<option value="${u.user_id}">${u.user_id.slice(-12)} (${u.message_count}条)</option>`).join('');
+      if (userId) sel.value = userId;
+    }
+
+    const div = $('#conversation-list');
+    if (!conv.messages.length) {
+      div.innerHTML = '<div class="empty-state"><div class="icon">💬</div><p>还没有对话记录</p></div>';
+      return;
+    }
+    div.innerHTML = '<table><tr><th>时间</th><th>方向</th><th>内容</th></tr>' +
+      conv.messages.map(m => `
+        <tr>
+          <td>${m.time}</td>
+          <td><span class="${m.direction === 'in' ? 'msg-in' : 'msg-out'}">${m.direction === 'in' ? '← 用户' : '→ AI'}</span></td>
+          <td>${m.text.slice(0, 80)}${m.text.length > 80 ? '...' : ''}</td>
+        </tr>`).join('') +
+      '</table>';
+  } catch(e) { /* ignore */ }
+}
+
+async function reconnect() {
+  try {
+    const r = await fetch('/api/reconnect', { method: 'POST' });
+    toast('重新连接已触发，请扫描新的二维码');
+  } catch(e) { toast('重连失败', 'error'); }
+}
+
+// ======================== Scheduler ========================
+async function loadTasks() {
+  try {
+    const r = await fetch('/api/tasks');
+    const d = await r.json();
+    const div = $('#task-list');
+    if (!d.tasks || !d.tasks.length) {
+      div.innerHTML = '<div class="empty-state"><div class="icon">⏰</div><p>暂无定时提醒</p><p class="text-muted">在微信中说「3点提醒我XX」来创建一个</p></div>';
+      return;
+    }
+    div.innerHTML = '<table><tr><th>ID</th><th>用户</th><th>时间</th><th>循环</th><th>内容</th><th>操作</th></tr>' +
+      d.tasks.map(t => `
+        <tr>
+          <td>#${t.id}</td>
+          <td>${(t.user_id || '').slice(-10)}</td>
+          <td>${t.trigger_time}</td>
+          <td>${t.repeat_daily ? '🔁 每天' : (t.repeat_weekly && t.repeat_weekly.length ? '🔁 每周' : '单次')}</td>
+          <td>${t.message.slice(0, 30)}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})">删除</button></td>
+        </tr>`).join('') +
+      '</table>';
+  } catch(e) { /* ignore */ }
+}
+
+async function deleteTask(id) {
+  try {
+    await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+    toast('✅ 已删除');
+    loadTasks();
+  } catch(e) { toast('删除失败', 'error'); }
+}
+
+// ======================== Init ========================
+document.addEventListener('DOMContentLoaded', () => {
+  loadKnowledge();
+  loadPersona();
+  loadConversations();
+  loadTasks();
+});
+</script>
+</body>
+</html>
